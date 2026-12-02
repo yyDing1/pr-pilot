@@ -6,8 +6,6 @@ import fcntl
 import os
 import pty
 import select
-import shlex
-import shutil
 import signal
 import struct
 import subprocess
@@ -25,12 +23,9 @@ MAC_CODEX_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/code
 def resolve_agent_command(cmd_alias: str) -> str:
     alias = cmd_alias.strip()
     if alias == "codex":
-        bin_p = shutil.which("codex") or (MAC_CODEX_BIN if Path(MAC_CODEX_BIN).exists() else "codex")
-        return shlex.quote(bin_p)
+        return "clear && codex"
     if alias in ("cursor", "agent"):
-        local_agent = Path.home() / ".local" / "bin" / "agent"
-        bin_p = str(local_agent) if local_agent.exists() else (shutil.which("agent") or "agent")
-        return f"{shlex.quote(bin_p)} --trust"
+        return "clear && agent --trust"
     return alias
 
 
