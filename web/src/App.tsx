@@ -342,6 +342,11 @@ export const App: React.FC = () => {
           <div className="p-3 border-b border-slate-200 dark:border-slate-800 space-y-2">
             <div className="flex items-center justify-between gap-1.5">
               <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                <img
+                  src="/logo.png"
+                  alt="PR Pilot"
+                  className="w-6 h-6 rounded-md shrink-0 select-none"
+                />
                 <select
                   value={repoId}
                   onChange={(e) => setRepoId(e.target.value)}

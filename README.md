@@ -1,6 +1,12 @@
-# PR Pilot
+<p align="center">
+  <img src="./assets/logo.png" width="96" alt="PR Pilot Logo">
+</p>
 
-A lightweight desktop workbench for open-source maintainers to triage pull requests, review on native GitHub, and run concurrent local coding agents (`Codex`, `Cursor Agent`, `Shell`) in isolated per-PR Git worktrees.
+<h1 align="center">PR Pilot</h1>
+
+<p align="center">
+  A lightweight desktop workbench for open-source maintainers to triage pull requests, review on native GitHub, and run concurrent local coding agents (<code>Codex</code>, <code>Cursor Agent</code>, <code>Shell</code>) in isolated per-PR Git worktrees.
+</p>
 
 <p align="center">
   <img src="./assets/overview-dark.png" width="100%" alt="PR Pilot side-by-side dark mode overview">

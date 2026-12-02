@@ -70,10 +70,16 @@ function createWindow() {
     .replace(/\s*pr-pilot[^\s]*/i, '');
   ghSession.setUserAgent(cleanUA, 'en-US,en;q=0.9');
 
+  const iconPath = path.resolve(__dirname, '..', 'assets', 'logo.png');
+  if (process.platform === 'darwin' && app.dock) {
+    app.dock.setIcon(iconPath);
+  }
+
   mainWindow = new BrowserWindow({
     width: 1720,
     height: 980,
     title: 'PR Pilot',
+    icon: iconPath,
     backgroundColor: '#020617',
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
