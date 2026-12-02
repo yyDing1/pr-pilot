@@ -1,0 +1,11 @@
+# Default repositories loaded on startup (additional repos can be added via the + button in the UI).
+repositories:
+  - repo: verl-project/uni-agent
+    default_branch: main
+    local_seed_paths:
+      - ~/uni-agent
+  - repo: verl-project/verl
+    default_branch: main
+    local_seed_paths:
+      - ~/verl
+      - ~/open_verl

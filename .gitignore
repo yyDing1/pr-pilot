@@ -1,0 +1,23 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Local runtime state & personal overrides
+.data/
+profiles/local_overrides/*
+!profiles/local_overrides/.gitkeep
+
+# Frontend dependencies & build artifacts
+web/node_modules/
+web/dist/
+.env
+.env.local
+.server.log
+.DS_Store

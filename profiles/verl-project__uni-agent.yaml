@@ -1,0 +1,30 @@
+# Minimal configuration for verl-project/uni-agent
+areas:
+  - name: router
+    paths: ["uni_agent/agent_aware_router/*", "tests/uni_agent/agent_aware_router/*"]
+  - name: gateway
+    paths: ["uni_agent/gateway/*", "tests/uni_agent/gateway/*"]
+  - name: sandbox
+    paths: ["uni_agent/sandbox/*", "tests/uni_agent/sandbox/*"]
+  - name: framework
+    paths: ["uni_agent/framework/*", "tests/uni_agent/framework/*"]
+  - name: tasks
+    paths: ["uni_agent/tasks/*", "tests/uni_agent/tasks/*"]
+  - name: agents
+    paths: ["uni_agent/agents/*", "tests/uni_agent/agents/*"]
+  - name: tools
+    paths: ["uni_agent/tools/*", "tests/uni_agent/tools/*"]
+  - name: logging
+    paths: ["uni_agent/logging/*", "tests/uni_agent/logging/*"]
+  - name: examples
+    paths: ["examples/*"]
+  - name: docs
+    paths: ["docs/*", "*.md", "mkdocs.yml"]
+  - name: ci
+    paths: [".github/*"]
+
+review_prompt: |
+  Focus on distributed/async correctness, resource & Sandbox cleanup on timeout/cancellation,
+  Gateway session & token trajectory consistency, strict layer ownership (Task / Agent / Tool /
+  Sandbox / Gateway / Framework), and whether unit tests include `@pytest.mark.cpu` + `@pytest.mark.level0`.
+  Ignore minor formatting/style nits.

@@ -1,0 +1,18 @@
+# Minimal module path mapping for verl-project/verl
+areas:
+  - name: rollout
+    paths: ["verl/workers/rollout/*", "tests/workers/rollout/*"]
+  - name: trainer
+    paths: ["verl/trainer/*", "tests/trainer/*"]
+  - name: single_controller
+    paths: ["verl/single_controller/*", "tests/single_controller/*"]
+  - name: workers
+    paths: ["verl/workers/*"]
+  - name: models
+    paths: ["verl/models/*"]
+  - name: examples
+    paths: ["examples/*", "recipe/*"]
+  - name: docs
+    paths: ["docs/*", "*.md"]
+  - name: ci
+    paths: [".github/*"]
