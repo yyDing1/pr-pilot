@@ -24,7 +24,7 @@ areas:
     paths: [".github/*"]
 
 review_prompt: |
-  Focus on distributed/async correctness, resource & Sandbox cleanup on timeout/cancellation,
-  Gateway session & token trajectory consistency, strict layer ownership (Task / Agent / Tool /
-  Sandbox / Gateway / Framework), and whether unit tests include `@pytest.mark.cpu` + `@pytest.mark.level0`.
-  Ignore minor formatting/style nits.
+  重点核查分布式/异步正确性、超时与取消（CancelledError）时的 Sandbox/进程组/隧道资源清理、
+  Gateway 多轮会话路由与训练 token trajectory 对齐、严格的架构分层边界（Task / Agent / Tool /
+  Sandbox / Gateway / Framework），以及新增单元测试是否标齐 `@pytest.mark.cpu` 与 `@pytest.mark.level0`。
+  忽略微小的代码格式细节。

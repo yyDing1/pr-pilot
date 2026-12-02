@@ -46,52 +46,52 @@ DEFAULT_PROMPTS: list[dict[str, str]] = [
         "id": "summary",
         "label": "Summary",
         "prompt": (
-            "Read {{context_file}} and inspect `git diff origin/{{base_branch}}...HEAD`. "
-            "Provide a concise PR walkthrough: (1) Problem & motivation, (2) Core design & code changes grouped logically, "
-            "(3) Top 3-5 risk areas (`file:line`) to focus human review on."
+            "请先阅读 {{context_file}} 并查看 `git diff origin/{{base_branch}}...HEAD`，用中文给出精炼的 PR 导读："
+            "(1) 解决的问题与背景动机；(2) 核心设计与代码改动（按逻辑模块归类，不要逐文件流水账）；"
+            "(3) 最值得人工重点细看的 3~5 个高风险位置（标明具体 `file:line`）。"
         ),
     },
     {
         "id": "review",
         "label": "Deep Review",
         "prompt": (
-            "Read {{context_file}} and thoroughly audit `git diff origin/{{base_branch}}...HEAD` against repository guidelines. "
-            "Report ONLY concrete bugs, race conditions, async/resource cleanup leaks, edge cases, compatibility breaks, "
-            "or layer violations with exact `file:line`, impact, and minimal fix. Ignore style nits."
+            "请阅读 {{context_file}}，对照仓库规范深度审阅 `git diff origin/{{base_branch}}...HEAD`，用中文输出。"
+            "只报告真实的 Bug、并发/异步竞态、超时或异常分支下的资源泄漏、边界条件遗漏、兼容性破坏或模块职责越界"
+            "（标明精确的 `file:line`、影响分析与最小修复建议），忽略纯代码风格或排版小问题。"
         ),
     },
     {
         "id": "comments",
         "label": "Draft Comments",
         "prompt": (
-            "Based on PR #{{pr_number}} (`git diff origin/{{base_branch}}...HEAD`), draft polite, constructive, "
-            "ready-to-paste GitHub review comments in English: (1) Brief overall review summary, "
-            "(2) Actionable inline comments formatted with exact `File: path:line`, issue, and suggested fix."
+            "请基于 PR #{{pr_number}}（`git diff origin/{{base_branch}}...HEAD`）的审阅结论，先用中文简述各问题的要点，"
+            "再生成可直接复制粘贴到 GitHub 的礼貌、专业的英文 Review 评论草稿："
+            "(1) 英文整体 Review 总结；(2) 按 `File: path:line` 组织的英文行级评论与修改建议。"
         ),
     },
     {
         "id": "tests",
         "label": "Test Check",
         "prompt": (
-            "Inspect unit/regression tests for PR #{{pr_number}} (`git diff origin/{{base_branch}}...HEAD`). "
-            "Check whether failure/edge paths are covered, verify CI will actually execute the tests (markers/workflow paths), "
-            "and list the highest-value missing test cases."
+            "请检查 PR #{{pr_number}}（`git diff origin/{{base_branch}}...HEAD`）的测试覆盖情况，用中文评估："
+            "(1) 异常、超时与边界路径是否覆盖充分；(2) 新增测试是否会被 CI 实际执行（例如 pytest marker 或 workflow 触发路径）；"
+            "(3) 最建议作者补充的回归测试用例。"
         ),
     },
     {
         "id": "delta",
         "label": "Recent Commits",
         "prompt": (
-            "Inspect the commit history of PR #{{pr_number}} (`git log -p -n 3` and `git log --oneline origin/{{base_branch}}..HEAD`). "
-            "Summarize what changed in the latest commits and verify whether any regressions or incomplete fixes remain."
+            "请查看 PR #{{pr_number}} 的提交记录（`git log --oneline origin/{{base_branch}}..HEAD` 及 `git log -p -n 3`），"
+            "用中文总结最近几次提交具体修改了什么、修复是否完整、是否引入新隐患，以及当前是否可以合入。"
         ),
     },
     {
         "id": "breaking",
         "label": "API & Docs",
         "prompt": (
-            "Check PR #{{pr_number}} (`git diff origin/{{base_branch}}...HEAD`) for public API, config schema, or default behavior changes. "
-            "Flag any undocumented breaking changes and check whether documentation/examples match the implementation."
+            "请检查 PR #{{pr_number}}（`git diff origin/{{base_branch}}...HEAD`）是否改动了公共接口、配置 Schema 或默认行为，"
+            "用中文指出是否存在未标注的破坏性变更（是否需要 `[BREAKING]` 与迁移说明），并核对文档与示例是否同步更新。"
         ),
     },
 ]
