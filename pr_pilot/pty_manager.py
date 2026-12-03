@@ -16,16 +16,15 @@ from typing import Any
 
 from fastapi import WebSocket
 
-MAX_BUFFER_BYTES = 131072  # 128 KB scrollback replay per session
-MAC_CODEX_BIN = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+MAX_BUFFER_BYTES = 2 * 1024 * 1024  # 2 MB terminal scrollback replay per session
 
 
 def resolve_agent_command(cmd_alias: str) -> str:
     alias = cmd_alias.strip()
     if alias == "codex":
-        return "clear && codex"
+        return "codex --no-alt-screen"
     if alias in ("cursor", "agent"):
-        return "clear && agent --trust"
+        return "agent --trust"
     return alias
 
 
@@ -124,7 +123,11 @@ class PTYSession:
     def _dispatch_chunk(self, data: bytes) -> None:
         self.buffer.extend(data)
         if len(self.buffer) > MAX_BUFFER_BYTES:
-            del self.buffer[: len(self.buffer) - MAX_BUFFER_BYTES]
+            excess = len(self.buffer) - MAX_BUFFER_BYTES
+            # Trim at the next newline boundary so UTF-8 / ANSI sequences are never split mid-character
+            nl_idx = self.buffer.find(b"\n", excess)
+            cut = (nl_idx + 1) if (nl_idx != -1 and nl_idx < excess + 4096) else excess
+            del self.buffer[:cut]
 
         for ws in list(self.clients):
             self._loop.create_task(self._safe_send(ws, data))

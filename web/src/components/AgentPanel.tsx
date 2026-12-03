@@ -149,7 +149,8 @@ export const AgentPanel: React.FC<Props> = ({
       fontSize: 12.5,
       fontFamily: '"JetBrains Mono", "SF Mono", Menlo, Monaco, Consolas, monospace',
       theme: themeRef.current === 'light' ? LIGHT_TERM_THEME : DARK_TERM_THEME,
-      scrollback: 5000,
+      scrollback: 50000,
+      smoothScrollDuration: 0,
     });
     const fitAddon = new FitAddon();
     term.loadAddon(fitAddon);
@@ -207,6 +208,14 @@ export const AgentPanel: React.FC<Props> = ({
       return false;
     });
 
+    // Block CSI 3 J (Erase Scrollback Buffer) emitted by TUI redraws so history is never wiped
+    const csi3jDisp = term.parser.registerCsiHandler({ final: 'J' }, (params) => {
+      if (params[0] === 3) {
+        return true;
+      }
+      return false;
+    });
+
     const resizeObs = new ResizeObserver(() => {
       try {
         fitAddon.fit();
@@ -222,6 +231,7 @@ export const AgentPanel: React.FC<Props> = ({
 
     return () => {
       resizeObs.disconnect();
+      csi3jDisp.dispose();
       osc11Disp.dispose();
       dataDisp.dispose();
       ws.close();
@@ -566,7 +576,10 @@ export const AgentPanel: React.FC<Props> = ({
             </div>
           </div>
         ) : (
-          <div ref={containerRef} className="flex-1 w-full min-h-0 p-2 overflow-hidden" />
+          /* Outer wrapper owns padding so inner containerRef has 0 padding — prevents @xterm/addon-fit from clipping right scrollbar & bottom rows */
+          <div className="flex-1 w-full min-h-0 p-2 flex overflow-hidden">
+            <div ref={containerRef} className="flex-1 w-full h-full min-w-0 min-h-0 overflow-hidden" />
+          </div>
         )}
       </aside>
 
