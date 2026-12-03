@@ -28,7 +28,7 @@ def resolve_agent_command(cmd_alias: str) -> str:
     return alias
 
 
-def _build_pty_env() -> dict[str, str]:
+def _build_pty_env(repo_id: str = "") -> dict[str, str]:
     extra_paths = [
         str(Path.home() / ".local" / "bin"),
         "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin",
@@ -47,6 +47,8 @@ def _build_pty_env() -> dict[str, str]:
         "LANG": os.environ.get("LANG", "en_US.UTF-8"),
         "PATH": merged_path,
     }
+    if repo_id:
+        env["GH_REPO"] = repo_id
     env.pop("CURSOR_AGENT", None)
     return env
 
@@ -63,6 +65,7 @@ class PTYSession:
         title: str,
         worktree_dir: Path,
         context_file: Path,
+        repo_id: str = "",
         rows: int = 32,
         cols: int = 90,
     ) -> None:
@@ -91,7 +94,7 @@ class PTYSession:
             stdout=slave_fd,
             stderr=slave_fd,
             cwd=str(worktree_dir),
-            env=_build_pty_env(),
+            env=_build_pty_env(repo_id),
             preexec_fn=_child_setup,  # noqa: PLW1509
             close_fds=True,
         )
@@ -232,7 +235,15 @@ class PTYManager:
                 existing.write(resolved_cmd + "\r")
             return existing, False
 
-        sess = PTYSession(session_id, title or f"Session #{session_id}", worktree_dir, context_file, rows=rows, cols=cols)
+        sess = PTYSession(
+            session_id,
+            title or f"Session #{session_id}",
+            worktree_dir,
+            context_file,
+            repo_id=repo_id,
+            rows=rows,
+            cols=cols,
+        )
         bucket[session_id] = sess
         if resolved_cmd:
             asyncio.get_running_loop().call_later(0.25, sess.write, resolved_cmd + "\r")

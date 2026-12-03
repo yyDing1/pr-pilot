@@ -198,6 +198,23 @@ export const AgentPanel: React.FC<Props> = ({
       }
     });
 
+    // Support Shift+Enter / Option+Enter / Cmd+Enter to insert a newline (\n) without submitting
+    term.attachCustomKeyEventHandler((ev) => {
+      if (
+        ev.type === 'keydown' &&
+        ev.key === 'Enter' &&
+        !ev.isComposing &&
+        (ev.shiftKey || ev.altKey || ev.metaKey)
+      ) {
+        ev.preventDefault();
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'input', data: '\n' }));
+        }
+        return false;
+      }
+      return true;
+    });
+
     const osc11Disp = term.parser.registerOscHandler(11, (payload) => {
       if (payload === '?' && ws.readyState === WebSocket.OPEN) {
         const rgb =

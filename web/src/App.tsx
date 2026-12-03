@@ -24,6 +24,8 @@ declare global {
   interface Window {
     electronAPI?: {
       setTheme: (mode: ThemeMode) => Promise<string>;
+      getGhStatus: () => Promise<{ loggedIn: boolean; user: string }>;
+      ensureGhLogin: (forceWeb?: boolean) => Promise<{ loggedIn: boolean; user: string; launchedWeb?: boolean }>;
     };
   }
   namespace React.JSX {
@@ -92,7 +94,37 @@ export const App: React.FC = () => {
   const [selectedPR, setSelectedPR] = useState<number | null>(null);
   const [customUrl, setCustomUrl] = useState<string | null>(null);
   const [ghUser, setGhUser] = useState<string | null>(null);
+  const [ghCli, setGhCli] = useState<{ loggedIn: boolean; user: string } | null>(null);
   const webviewRef = useRef<any>(null);
+  const ghPollRef = useRef<number | null>(null);
+
+  const refreshGhCli = useCallback(async (tryAutoSync = false) => {
+    if (!window.electronAPI) return null;
+    const st = tryAutoSync
+      ? await window.electronAPI.ensureGhLogin(false)
+      : await window.electronAPI.getGhStatus();
+    setGhCli({ loggedIn: st.loggedIn, user: st.user });
+    return st;
+  }, []);
+
+  const triggerGhWebAuth = useCallback(async () => {
+    if (!window.electronAPI) return;
+    const synced = await window.electronAPI.ensureGhLogin(false);
+    if (synced.loggedIn) {
+      setGhCli({ loggedIn: true, user: synced.user });
+      return;
+    }
+    await window.electronAPI.ensureGhLogin(true);
+    if (ghPollRef.current) window.clearInterval(ghPollRef.current);
+    let ticks = 0;
+    ghPollRef.current = window.setInterval(async () => {
+      ticks += 1;
+      const cur = await refreshGhCli(false);
+      if (cur?.loggedIn || ticks >= 24) {
+        if (ghPollRef.current) window.clearInterval(ghPollRef.current);
+      }
+    }, 3000);
+  }, [refreshGhCli]);
 
   const syncWebviewColorScheme = useCallback((mode: ThemeMode) => {
     const wv = webviewRef.current;
@@ -150,7 +182,11 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     loadRepos();
-  }, []);
+    refreshGhCli(true);
+    return () => {
+      if (ghPollRef.current) window.clearInterval(ghPollRef.current);
+    };
+  }, [refreshGhCli]);
 
   useEffect(() => {
     if (repoId) {
@@ -254,6 +290,8 @@ export const App: React.FC = () => {
   const openGitHubLogin = () => {
     const returnPath = repoId && selectedPR !== null ? `/${repoId}/pull/${selectedPR}` : '/';
     setCustomUrl(`https://github.com/login?return_to=${encodeURIComponent(returnPath)}`);
+    // Simultaneously authenticate `gh` CLI so Agents can post PR comments/reviews
+    triggerGhWebAuth();
   };
 
   const areaCounts = useMemo(() => {
@@ -658,6 +696,23 @@ export const App: React.FC = () => {
                   Signed in as <span className="font-mono text-emerald-700 dark:text-emerald-300">@{ghUser}</span>
                   <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 ml-0.5 shrink-0" />
                 </span>
+                {isElectron &&
+                  (ghCli?.loggedIn ? (
+                    <span
+                      title={`gh CLI authenticated as @${ghCli.user} (Agents can post PR comments)`}
+                      className="px-1.5 py-0.5 rounded text-[11px] font-mono bg-emerald-100 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/50 shrink-0"
+                    >
+                      gh CLI ✓
+                    </span>
+                  ) : (
+                    <button
+                      onClick={triggerGhWebAuth}
+                      title="Authenticate gh CLI so Agents can comment on PRs"
+                      className="px-2 py-0.5 rounded text-[11px] font-medium bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/50 hover:brightness-105 cursor-pointer shrink-0"
+                    >
+                      Auth gh CLI
+                    </button>
+                  ))}
               </div>
             ) : (
               <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200 min-w-0">

@@ -104,6 +104,7 @@ def _write_pr_context_file(wt_dir: Path, repo_id: str, pr: dict[str, Any], defau
         f"- Repository: `{repo_id}`",
         f"- Author: @{pr.get('author_login', '')}",
         f"- Base branch: `origin/{default_branch}` (run `git diff origin/{default_branch}...HEAD` to inspect full diff)",
+        f"- GitHub CLI (`gh`): Authenticated — use `gh pr comment {pr['number']} --repo {repo_id} --body ...` or `gh pr view {pr['number']} --repo {repo_id} --comments` when requested.",
         f"- URL: {pr.get('url', '')}",
     ]
     if pr.get("body"):
