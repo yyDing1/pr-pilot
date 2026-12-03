@@ -11,8 +11,10 @@ import {
   Plus,
   RotateCcw,
   Rows2,
+  Send,
   SlidersHorizontal,
   Sparkles,
+  Square,
   SquareTerminal,
   Trash2,
   X,
@@ -94,8 +96,10 @@ export const AgentPanel: React.FC<Props> = ({
   const [prompts, setPrompts] = useState<PromptTemplate[]>([]);
   const [customizeOpen, setCustomizeOpen] = useState(false);
   const [draftPrompts, setDraftPrompts] = useState<PromptTemplate[]>([]);
+  const [draftBySession, setDraftBySession] = useState<Record<string, string>>({});
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
@@ -244,7 +248,7 @@ export const AgentPanel: React.FC<Props> = ({
       }
     });
     resizeObs.observe(containerRef.current);
-    term.focus();
+    composerRef.current?.focus();
 
     return () => {
       resizeObs.disconnect();
@@ -289,8 +293,44 @@ export const AgentPanel: React.FC<Props> = ({
     });
   };
 
-  const firePromptTemplate = (tpl: PromptTemplate) => {
-    if (!prNumber || !termRef.current || wsRef.current?.readyState !== WebSocket.OPEN) return;
+  const draftKey = `${repoId}::${prNumber ?? ''}::${activeSessionId ?? ''}`;
+  const composerText = draftBySession[draftKey] || '';
+
+  const setComposerText = (val: string) => {
+    setDraftBySession((prev) => ({ ...prev, [draftKey]: val }));
+  };
+
+  const sendTextToPty = (rawText: string) => {
+    if (wsRef.current?.readyState !== WebSocket.OPEN) return;
+    // Normalize CRLF -> LF (\n inserts multiline cleanly in both Codex & Cursor Agent without submitting)
+    const normalized = rawText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trimEnd();
+    if (!normalized) return;
+    wsRef.current.send(JSON.stringify({ type: 'input', data: normalized }));
+    window.setTimeout(() => {
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        wsRef.current.send(JSON.stringify({ type: 'input', data: '\r' }));
+      }
+    }, 80);
+  };
+
+  const submitComposer = () => {
+    if (!composerText.trim() || wsRef.current?.readyState !== WebSocket.OPEN) return;
+    sendTextToPty(composerText);
+    setComposerText('');
+    if (composerRef.current) {
+      composerRef.current.style.height = 'auto';
+      composerRef.current.focus();
+    }
+  };
+
+  const sendInterrupt = () => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify({ type: 'input', data: '\x1b' }));
+    }
+  };
+
+  const firePromptTemplate = (tpl: PromptTemplate, editOnly = false) => {
+    if (!prNumber) return;
     const expanded = tpl.prompt
       .replaceAll('{{pr_number}}', String(prNumber))
       .replaceAll('{{repo}}', repoId)
@@ -298,14 +338,18 @@ export const AgentPanel: React.FC<Props> = ({
       .replaceAll('{{context_file}}', `../pr-${prNumber}.context.md`)
       .trim();
 
-    // Use xterm's native bracketed-paste-aware paste() so multi-line prompts paste cleanly into Codex/Cursor, then press Enter
-    termRef.current.paste(expanded);
-    window.setTimeout(() => {
-      if (wsRef.current?.readyState === WebSocket.OPEN) {
-        wsRef.current.send(JSON.stringify({ type: 'input', data: '\r' }));
-      }
-      termRef.current?.focus();
-    }, 80);
+    if (editOnly) {
+      setComposerText(expanded);
+      window.setTimeout(() => {
+        if (composerRef.current) {
+          composerRef.current.style.height = 'auto';
+          composerRef.current.style.height = `${Math.min(composerRef.current.scrollHeight, 180)}px`;
+          composerRef.current.focus();
+        }
+      }, 0);
+      return;
+    }
+    sendTextToPty(expanded);
   };
 
   const openCustomizeModal = () => {
@@ -550,8 +594,8 @@ export const AgentPanel: React.FC<Props> = ({
             {prompts.map((tpl) => (
               <button
                 key={tpl.id}
-                onClick={() => firePromptTemplate(tpl)}
-                title={tpl.prompt}
+                onClick={(e) => firePromptTemplate(tpl, e.altKey || e.metaKey)}
+                title={`${tpl.prompt}\n\n(Click to send · Option/Cmd+Click to edit in input box)`}
                 className="px-2 py-0.5 rounded-md text-[11px] font-medium shrink-0 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-500/30 transition-colors cursor-pointer"
               >
                 {tpl.label}
@@ -593,10 +637,56 @@ export const AgentPanel: React.FC<Props> = ({
             </div>
           </div>
         ) : (
-          /* Outer wrapper owns padding so inner containerRef has 0 padding — prevents @xterm/addon-fit from clipping right scrollbar & bottom rows */
-          <div className="flex-1 w-full min-h-0 p-2 flex overflow-hidden">
-            <div ref={containerRef} className="flex-1 w-full h-full min-w-0 min-h-0 overflow-hidden" />
-          </div>
+          <>
+            {/* Terminal Viewport */}
+            <div className="flex-1 w-full min-h-0 p-2 flex overflow-hidden">
+              <div ref={containerRef} className="flex-1 w-full h-full min-w-0 min-h-0 overflow-hidden" />
+            </div>
+
+            {/* Native Multiline Input Composer (full cursor movement, Backspace across lines, IME & Undo) */}
+            <div className="p-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/90 flex items-end gap-1.5 shrink-0">
+              <textarea
+                ref={composerRef}
+                rows={2}
+                value={composerText}
+                onChange={(e) => {
+                  setComposerText(e.target.value);
+                  e.target.style.height = 'auto';
+                  e.target.style.height = `${Math.min(e.target.scrollHeight, 180)}px`;
+                }}
+                onKeyDown={(e) => {
+                  if (
+                    e.key === 'Enter' &&
+                    !e.shiftKey &&
+                    !e.altKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault();
+                    submitComposer();
+                  }
+                }}
+                placeholder={`Type message for ${activeTab.title}... (Enter to send, Shift+Enter for newline)`}
+                className="flex-1 max-h-45 resize-none px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700/80 text-xs text-slate-900 dark:text-slate-100 leading-relaxed focus:outline-none focus:border-indigo-500"
+              />
+              <button
+                type="button"
+                onClick={sendInterrupt}
+                title="Interrupt / Esc"
+                className="p-2 rounded-lg bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 cursor-pointer shrink-0"
+              >
+                <Square className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={submitComposer}
+                disabled={!composerText.trim()}
+                title="Send message (Enter)"
+                className="p-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white disabled:opacity-40 cursor-pointer shrink-0"
+              >
+                <Send className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </>
         )}
       </aside>
 
